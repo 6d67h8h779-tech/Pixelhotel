@@ -245,7 +245,11 @@ main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(
 .cw.pre .cc{animation:pre .5s ease-in}
 @keyframes pre{20%{transform:rotate(-3deg) scale(1.03)}40%{transform:rotate(3deg) scale(1.05)}60%{transform:rotate(-4deg) scale(1.07)}80%{transform:rotate(4deg) scale(1.09)}100%{transform:scale(1.1)}}
 .cb,.cf{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.cf{position:absolute;inset:0;transform:rotateY(180deg)}
+.cf{position:absolute;inset:0;transform:rotateY(180deg);visibility:hidden}
+/* swap the faces right where the card turns edge-on (~95 ms into the spring) so nothing from the back bleeds through on WebKit */
+.cc.on .cf{visibility:visible;transition:visibility 0s .09s}
+.cc.on .cb{visibility:hidden;transition:visibility 0s .1s}
+.cc.on .gl{animation:none;opacity:0}
 .cb{position:relative;aspect-ratio:5/7;border-radius:11%/7.9%;background:radial-gradient(circle at 50% 42%,#2b303d,#121419 74%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 2px 0 rgba(255,255,255,.14),0 20px 40px -18px rgba(0,0,0,.85);display:grid;place-items:center}
 .cb::before{content:'';position:absolute;inset:6%;border-radius:8%/5.7%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 6px,transparent 6px 12px)}
 .cb svg{width:30%;position:relative;opacity:.9}
@@ -259,8 +263,9 @@ main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(
 .cw.big{z-index:1}
 .cw.big .rays{opacity:.4;animation:rot 9s linear infinite}
 @keyframes rot{to{rotate:360deg}}
-.tag{position:absolute;right:-6px;top:-10px;z-index:3;padding:3px 10px;border-radius:99px;font:900 13px/1.3 var(--disp);white-space:nowrap;background:var(--rc);color:#0b0c10;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 14px -4px rgba(0,0,0,.6);opacity:0;transform:scale(.3) rotate(-12deg);transition:.5s var(--spring);pointer-events:none}
-.cw.done .tag{opacity:1;transform:rotate(6deg)}
+.tag{position:absolute;right:-6px;top:-10px;z-index:3;padding:3px 10px;border-radius:99px;font:900 13px/1.3 var(--disp);white-space:nowrap;background:var(--rc);color:#0b0c10;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 14px -4px rgba(0,0,0,.6);opacity:0;transform:scale(.55) rotate(-12deg);transition:opacity .15s,transform .5s var(--spring);pointer-events:none}
+/* the tag pops only once the face has turned, so it never shows as a tiny smudge mid-flip */
+.cw.done .tag{opacity:1;transform:rotate(6deg);transition-delay:.34s}
 .tag.new{background:#fff}
 .obar{position:relative;z-index:7;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:14px 16px max(18px,env(safe-area-inset-bottom));min-height:88px}
 .hint{color:var(--mute);font-weight:600;text-align:center;animation:fade 1.8s ease-in-out infinite}
@@ -972,6 +977,7 @@ const doFlip = (el, k, r) => {
   el.classList.add('done'); el.querySelector('.cc').classList.add('on');
   O.flipped++;
   SFX.flip(r); haptic(['light', 'light', 'medium', 'success', 'rare', 'legend'][r]);
+  if (el.querySelector('.tag')) setTimeout(() => haptic('tick'), 360);
   setTimeout(() => {
     const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
     if (r >= 2) spark(x, y, R[r].c, [0, 0, 18, 44, 90, 150][r], [1, 1, .8, 1, 1.25, 1.5][r]);
